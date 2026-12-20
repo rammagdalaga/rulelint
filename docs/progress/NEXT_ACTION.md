@@ -1,3 +1,3 @@
-# NEXT ACTION
+# Next action
 
-Check the Phase 1 verification workflow, including the container build and secret scan. Resolve failures before starting the Phase 2 synthetic guidelines.
+Phase 2 starts with synthetic robotics annotation guidelines and held-out evaluation cases.
