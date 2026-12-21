@@ -1,3 +1,3 @@
-# Next action
+# NEXT ACTION
 
-Phase 2 starts with synthetic robotics annotation guidelines and held-out evaluation cases.
+Expand the synthetic coverage and independent evaluation sets, then complete Phase 3 lifecycle, settings and navigation checks before enabling any page integration.

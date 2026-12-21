@@ -1,0 +1,54 @@
+[
+  [
+    {
+      "action": "pick",
+      "object": "cup",
+      "start": 1,
+      "end": 8,
+      "hand": "right",
+      "violations": []
+    },
+    {
+      "action": "place",
+      "object": "cup",
+      "start": 9,
+      "end": 19,
+      "hand": "right",
+      "violations": []
+    }
+  ],
+  [
+    {
+      "action": "manipulate",
+      "object": "Cups",
+      "start": 12,
+      "end": 4,
+      "hand": "",
+      "violations": [
+        "R01",
+        "R02",
+        "R03",
+        "R04",
+        "R05"
+      ]
+    },
+    {
+      "action": "hold",
+      "object": "box",
+      "start": 2,
+      "end": 5,
+      "hand": "both",
+      "violations": []
+    },
+    {
+      "action": "release",
+      "object": "box",
+      "start": 8,
+      "end": 9,
+      "hand": "middle",
+      "violations": [
+        "R05"
+      ]
+    }
+  ]
+]

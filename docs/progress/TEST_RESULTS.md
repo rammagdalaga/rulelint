@@ -1,3 +1,3 @@
-# Phase 1 checks
+# TEST RESULTS
 
-Ruff, mypy, Prettier, strict TypeScript and WXT production build passed. Two pytest cases verified health and method rejection. Vitest checked the configuration and Playwright loaded the built worker in Chromium with zero host or API permissions. Both npm audit and pip-audit reported no known vulnerabilities. Starlette warned that its HTTPX test client integration is deprecated. The Docker build and Gitleaks scan passed in CI.
+Phase 1 passed GitHub Actions at c11d2d9. Preview Chromium tests open the packaged panel directly, look up R06, check abstention for R99 and browse the 12 clauses. Manual toolbar interaction and live language model inference need testing on a compatible Chrome installation.

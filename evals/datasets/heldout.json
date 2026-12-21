@@ -1,0 +1,49 @@
+[
+  {
+    "kind": "direct",
+    "query": "When should I split subgoals?",
+    "contains": "outcome",
+    "citations": [
+      "R07"
+    ]
+  },
+  {
+    "kind": "semantic",
+    "query": "How do I label tongs?",
+    "contains": "tool",
+    "citations": [
+      "R10"
+    ]
+  },
+  {
+    "kind": "multiple",
+    "query": "Explain hand context and simultaneous motion",
+    "contains": "left",
+    "citations": [
+      "R05",
+      "R09"
+    ]
+  },
+  {
+    "kind": "exception",
+    "query": "What happens after a camera cut?",
+    "contains": "new record",
+    "citations": [
+      "R11"
+    ]
+  },
+  {
+    "kind": "unsupported",
+    "query": "How much are annotators paid?",
+    "contains": "",
+    "citations": []
+  },
+  {
+    "kind": "direct",
+    "query": "What terms are forbidden?",
+    "contains": "manipulate",
+    "citations": [
+      "R02"
+    ]
+  }
+]

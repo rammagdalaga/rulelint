@@ -1,0 +1,74 @@
+[
+  {
+    "id": "R01",
+    "title": "Actions",
+    "text": "Use one action verb per record: pick, place, push, pull, rotate, hold or release.",
+    "terms": "approved allowed verbs list grasp lift move"
+  },
+  {
+    "id": "R02",
+    "title": "Vague labels",
+    "text": "Avoid vague terms such as do, handle, manipulate and stuff. Describe the visible action.",
+    "terms": "forbidden terminology banned wording"
+  },
+  {
+    "id": "R03",
+    "title": "Object names",
+    "text": "Name the object with a lowercase singular noun. Add a color only to distinguish similar objects.",
+    "terms": "naming item colour object label"
+  },
+  {
+    "id": "R04",
+    "title": "Time boundaries",
+    "text": "Start at first contact and end at the last frame of the action. Record inclusive frame numbers in order.",
+    "terms": "timing temporal frames timestamps begin finish"
+  },
+  {
+    "id": "R05",
+    "title": "Hand context",
+    "text": "Record left, right or both for the hands touching the object. Use the actor's perspective.",
+    "terms": "which side handedness gripper identify hand"
+  },
+  {
+    "id": "R06",
+    "title": "Hidden hands",
+    "text": "If contact is visible but the hand is obscured, set hand to unknown. Never infer the side from earlier frames.",
+    "terms": "occluded hidden cannot see blocked invisible exception"
+  },
+  {
+    "id": "R07",
+    "title": "Subgoals",
+    "text": "Split a sequence when the intended outcome changes. Picking and placing require separate records.",
+    "terms": "segment divide steps subgoal actions pick place"
+  },
+  {
+    "id": "R08",
+    "title": "Pauses",
+    "text": "Keep a pause of up to five frames in the same record if contact and intent continue. Split longer pauses.",
+    "terms": "gap stop break interruption duration"
+  },
+  {
+    "id": "R09",
+    "title": "Simultaneous motion",
+    "text": "Use separate overlapping records when the hands move different objects independently.",
+    "terms": "parallel simultaneous overlap two items"
+  },
+  {
+    "id": "R10",
+    "title": "Tools",
+    "text": "When a tool makes contact, label the tool as the manipulated object and record the hand holding it.",
+    "terms": "utensil tongs spatula instrument"
+  },
+  {
+    "id": "R11",
+    "title": "Missing footage",
+    "text": "End the record before a camera cut. Start a new record after the cut even if the action continues.",
+    "terms": "video edit jump discontinuity missing footage"
+  },
+  {
+    "id": "R12",
+    "title": "Review",
+    "text": "Flag uncertain action boundaries for review. Include the disputed frame range in the note.",
+    "terms": "ambiguous unsure unclear escalation"
+  }
+]

@@ -4,6 +4,8 @@
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noEmit": true,
+    "jsx": "react-jsx",
+    "resolveJsonModule": true,
     "types": ["node", "chrome"]
   }
 }

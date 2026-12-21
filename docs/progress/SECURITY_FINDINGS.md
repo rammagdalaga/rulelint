@@ -1,3 +1,3 @@
 # SECURITY FINDINGS
 
-The initial worker needs no host permissions. The Compose port binds to loopback. Review authentication before adding endpoints that handle user data.
+The extension needs sidePanel only. Extension pages block outbound connections. The model receives the question and selected public synthetic clauses locally. Unknown citations or modified sentences reject the generated output.

@@ -7,15 +7,23 @@
     "test": "vitest run tests",
     "check": "wxt prepare && tsc --noEmit",
     "browser": "playwright test",
-    "format": "prettier --check entrypoints tests *.ts browser"
+    "format": "prettier --check entrypoints src tests *.ts browser"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
     "@types/chrome": "0.3.10",
     "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@wxt-dev/module-react": "1.2.2",
     "prettier": "3.10.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "typescript": "7.1.2",
     "vitest": "5.1.2",
     "wxt": "0.21.5"
+  },
+  "dependencies": {
+    "ml-matrix": "6.15.1"
   }
 }

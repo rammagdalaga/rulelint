@@ -1,0 +1,49 @@
+[
+  {
+    "kind": "direct",
+    "query": "Which verbs are allowed?",
+    "contains": "pick",
+    "citations": [
+      "R01"
+    ]
+  },
+  {
+    "kind": "semantic",
+    "query": "How do I name an item?",
+    "contains": "singular",
+    "citations": [
+      "R03"
+    ]
+  },
+  {
+    "kind": "multiple",
+    "query": "What are the rules for object names and time boundaries?",
+    "contains": "contact",
+    "citations": [
+      "R03",
+      "R04"
+    ]
+  },
+  {
+    "kind": "exception",
+    "query": "What if the hand is hidden?",
+    "contains": "unknown",
+    "citations": [
+      "R06"
+    ]
+  },
+  {
+    "kind": "unsupported",
+    "query": "Which camera lens should I buy?",
+    "contains": "",
+    "citations": []
+  },
+  {
+    "kind": "direct",
+    "query": "R08",
+    "contains": "five",
+    "citations": [
+      "R08"
+    ]
+  }
+]

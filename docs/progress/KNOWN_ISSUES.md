@@ -1,3 +1,3 @@
 # KNOWN ISSUES
 
-Docker is unavailable on the development host. GitHub Actions verified the image build. The initial extension has no user interface.
+The guide is fixed at build time. Short queries with a common term can return unrelated evidence. The model needs an available Chrome Prompt API. Live model output remains unverified. No host access, content scripts, user document ingestion or deterministic validation yet.
