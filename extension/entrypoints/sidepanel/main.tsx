@@ -1,212 +1,384 @@
-import { useEffect, useMemo, useState } from "react";
-import { Answer } from "./Answer";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import {
+  ArrowUp,
+  ArrowUpRight,
+  BookOpen,
+  ChevronDown,
+  FileUp,
+  KeyRound,
+  MessageCircle,
+  Plus,
+  ScanText,
+  SquarePen,
+  X,
+} from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "../../src/components/ui/dropdown-menu";
+import { Answer } from "./Answer";
 import { PageCheck, ProviderAnswer } from "./Tools";
 import { importGuide, type Guide } from "../../src/import";
 import { indexGuide, rules as sample } from "../../src/retrieve";
+import "../../src/globals.css";
 import "./style.css";
 
-const suggestions = [
+const sections = {
+  Questions: MessageCircle,
+  "API settings": KeyRound,
+  "Upload documents": FileUp,
+  "View guides": BookOpen,
+  "Page check": ScanText,
+};
+type Section = keyof typeof sections;
+const examples = [
   "Which verbs are allowed?",
   "What if the hand is hidden?",
   "When should I split subgoals?",
 ];
 function Panel() {
-  const [guide, setGuide] = useState<Guide | null>(null);
+  const [view, open] = useState<Section>("Questions");
+  const [library, setLibrary] = useState<Guide[]>([]);
+  const guide = library[0];
   const [ready, setReady] = useState(false);
-  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [code, setCode] = useState("");
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("");
+  const [history, setHistory] = useState<string[]>([]);
+  const scroll = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const rules = guide?.rules ?? sample;
+  const name = guide?.name ?? "Robotics sample";
   const { answer } = useMemo(() => indexGuide(rules), [rules]);
+  const results = useMemo(
+    () => history.map((q) => answer(q)),
+    [history, answer],
+  );
+  const chat = view === "Questions";
   useEffect(() => {
     chrome.storage.local
-      .get("guide")
-      .then((data) => setGuide((data.guide as Guide) ?? null))
-      .catch(() => setError("Could not read local storage."))
+      .get(["library", "guide"])
+      .then((data) =>
+        setLibrary(
+          (data.library as Guide[]) ??
+            (data.guide ? [data.guide as Guide] : []),
+        ),
+      )
+      .catch(() => setError("Could not load the local guide."))
       .finally(() => setReady(true));
   }, []);
-  async function replace(files: FileList | null) {
+  useEffect(() => {
+    if (chat) {
+      scroll.current
+        ?.querySelector(".turn:last-child")
+        ?.scrollIntoView({ block: "start" });
+      input.current?.focus();
+    } else scroll.current?.scrollTo(0, 0);
+  }, [history, view]);
+  function reset() {
+    setHistory([]);
+    setQuery("");
+    open("Questions");
+    input.current?.focus();
+  }
+  function ask(text: string) {
+    if (!text.trim()) return;
+    setHistory((h) => [...h, text.trim()]);
+    setQuery("");
+  }
+  async function replace(files: FileList | null, selected?: Guide) {
     setBusy(true);
     setError("");
     try {
-      const next = files ? await importGuide(files) : null;
-      if (next) await chrome.storage.local.set({ guide: next });
-      else await chrome.storage.local.remove("guide");
-      setGuide(next);
-      setQuery("");
-      ask("");
-      setBrowse(false);
-    } catch (error) {
-      setError(
-        error instanceof Error
-          ? error.message
-          : "Import failed. Check your document.",
-      );
+      const next = files ? await importGuide(files) : selected;
+      if (files && library.length >= 10)
+        throw Error("Remove a saved guide before adding another.");
+      const updated = next
+        ? [next, ...library.filter((entry) => entry !== next)]
+        : library.slice(1);
+      await chrome.storage.local.set({ library: updated });
+      await chrome.storage.local.remove("guide");
+      setLibrary(updated);
+      setFilter("");
+      reset();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not import the guide.");
     } finally {
       setBusy(false);
     }
   }
-
-  const [query, setQuery] = useState("");
-  const [question, ask] = useState("");
-  const [browse, setBrowse] = useState(false);
-  const result = useMemo(
-    () => (question ? answer(question) : null),
-    [question],
+  if (!ready) return <main>Loading…</main>;
+  const matches = rules.filter((r) =>
+    [r.id, r.title, r.text]
+      .join(" ")
+      .toLowerCase()
+      .includes(filter.toLowerCase()),
   );
-  if (!ready) return <main>Loading guide…</main>;
   return (
     <>
       <header>
-        <strong>
-          <span aria-hidden="true">✓</span> RuleLint
-        </strong>
-        <button onClick={() => setBrowse(!browse)}>
-          {browse ? "Back to search" : "View guide"}
-        </button>
+        <DropdownMenu>
+          <DropdownMenuTrigger className="brand">
+            RuleLint <ChevronDown size={15} />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-52 p-1.5">
+            {(Object.keys(sections) as Section[]).map((item) => {
+              const Icon = sections[item];
+              return (
+                <DropdownMenuItem key={item} onSelect={() => open(item)}>
+                  <Icon />
+                  {item}
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <div className="actions">
+          <button
+            aria-label="Check page"
+            title="Page check"
+            onClick={() => open("Page check")}
+          >
+            <ScanText />
+          </button>
+          <button aria-label="New chat" title="New chat" onClick={reset}>
+            <SquarePen />
+          </button>
+          {!chat && (
+            <button
+              aria-label="Back to questions"
+              onClick={() => open("Questions")}
+            >
+              <X />
+            </button>
+          )}
+        </div>
       </header>
-      <main>
-        <section className="guide">
-          <div className="row">
-            <b>{guide?.name ?? "Robotics sample"}</b>
-            <label className="upload">
-              {busy ? "Reading…" : "Upload guide"}
+      <main ref={scroll}>
+        {!chat && <h1>{view}</h1>}
+        {error && <p role="alert">{error}</p>}
+        <div hidden={view !== "Page check"}>
+          <PageCheck rules={rules} />
+        </div>
+        {view === "API settings" && (
+          <section>
+            <h2>Connect your provider</h2>
+            <p>
+              Run this in the RuleLint project folder. Enter your HTTPS chat
+              completions URL, model and API key in the terminal.
+            </p>
+            <code>uv run --directory backend python -m app.gateway</code>
+            <label>
+              Session code
               <input
-                aria-label="Upload guide"
-                type="file"
-                disabled={busy}
-                multiple
-                accept=".md,.txt,.pdf,.docx,.json"
-                onChange={async (e) => {
-                  const input = e.currentTarget;
-                  if (input.files?.length) await replace(input.files);
-                  input.value = "";
-                }}
+                aria-label="Session code"
+                type="password"
+                autoComplete="off"
+                placeholder="Paste the temporary code"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
               />
             </label>
-          </div>
-          <small>PDF, DOCX, TXT, MD or JSON · Up to five files</small>
-          {guide && (
-            <div>
-              <small>New uploads replace this local guide. </small>
+            <p>
+              Kept in this panel until you clear it or close the panel. Choose
+              Ask my AI under an answer to review what you send.
+            </p>
+            <button className="primary" onClick={() => open("Questions")}>
+              Return to questions
+            </button>
+            {code && <button onClick={() => setCode("")}>Clear code</button>}
+          </section>
+        )}
+        {view === "Upload documents" && (
+          <section>
+            {["Files or ZIP", "Folder"].map((choice, index) => (
+              <label key={choice} className="drop">
+                <FileUp size={20} />
+                {busy ? "Reading…" : choice}
+                <input
+                  aria-label={index ? "Upload folder" : "Upload guide"}
+                  type="file"
+                  disabled={busy}
+                  multiple
+                  {...(index
+                    ? { webkitdirectory: "" }
+                    : { accept: ".md,.txt,.pdf,.docx,.json,.zip" })}
+                  onChange={async (e) => {
+                    const field = e.currentTarget;
+                    if (field.files?.length) await replace(field.files);
+                    field.value = "";
+                  }}
+                />
+              </label>
+            ))}
+            <p>
+              PDF, DOCX, TXT, Markdown or JSON. Up to 30 documents, 5 MB each
+              and 15 MB total.
+            </p>
+            <p>
+              Each import creates a local guide. Switch between saved guides in
+              View guides. Switching clears the chat.
+            </p>
+            <h2>Current guide</h2>
+            <p>{name}</p>
+            {guide && (
+              <button onClick={() => replace(null)} disabled={busy}>
+                Remove guide
+              </button>
+            )}
+          </section>
+        )}
+        {view === "View guides" && (
+          <section>
+            {library.length > 1 && (
+              <label>
+                Saved guides
+                <select
+                  value="0"
+                  disabled={busy}
+                  onChange={(e) =>
+                    replace(null, library[Number(e.target.value)])
+                  }
+                >
+                  {library.map((g, i) => (
+                    <option key={i} value={i}>
+                      {i + 1}. {g.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <h2>{name}</h2>
+            {guide && (
               <button disabled={busy} onClick={() => replace(null)}>
                 Remove guide
               </button>
-            </div>
-          )}
-          {error && <p role="alert">{error}</p>}
-        </section>
-        {browse ? (
-          <>
-            <h1>Guide clauses</h1>
-            {rules.map((rule) => (
-              <article key={rule.id}>
+            )}
+            <input
+              type="search"
+              aria-label="Find a passage"
+              placeholder="Find a passage…"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+            />
+            {!matches.length && <p>No matching passages.</p>}
+            {matches.map((r) => (
+              <article key={r.id}>
                 <b>
-                  {rule.id} / {rule.title}
+                  {r.id} / {r.title}
                 </b>
-                <p>{rule.text}</p>
+                <p>{r.text}</p>
               </article>
             ))}
-          </>
-        ) : (
-          <>
-            <h1>Ask the guide</h1>
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                ask(query.trim());
-              }}
-            >
-              <textarea
-                aria-label="Question"
-                rows={3}
-                placeholder="What would you like to check?"
-                maxLength={500}
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                onKeyDown={(event) => {
-                  if (
-                    event.key === "Enter" &&
-                    !event.shiftKey &&
-                    !event.nativeEvent.isComposing
-                  ) {
-                    event.preventDefault();
-                    ask(query.trim());
-                  }
-                }}
-              />
-              <div>
-                <small>On this device</small>
-                <button disabled={!query.trim()}>Ask ↵</button>
-              </div>
-            </form>
-            <PageCheck rules={rules} />
-            <section aria-live="polite">
-              {result ? (
-                <>
-                  <h2>{question}</h2>
-                  {result.sources.length > 0 && (
-                    <Answer
-                      key={question}
-                      question={question}
-                      sources={result.sources}
-                    />
-                  )}
-                  {result.sources.length ? (
-                    result.sources.map((rule) => (
-                      <article key={rule.id}>
-                        <b>
-                          {rule.id} / {rule.title}
-                        </b>
-                        <p>{rule.text}</p>
-                      </article>
-                    ))
-                  ) : (
-                    <p>{result.text}</p>
-                  )}
-                  {!!result.sources.length && (
-                    <ProviderAnswer
-                      key={question}
-                      question={question}
-                      sources={result.sources}
-                    />
-                  )}
-                  <button
-                    onClick={() => {
-                      ask("");
-                      setQuery("");
-                    }}
-                  >
-                    Clear search
-                  </button>
-                </>
-              ) : (
-                <>
-                  <h2>Try a question</h2>
-                  {(guide
-                    ? rules
-                        .slice(0, 3)
-                        .map((rule) => rule.id + " " + rule.text.slice(0, 60))
-                    : suggestions
-                  ).map((item) => (
-                    <button
-                      className="suggestion"
-                      key={item}
-                      onClick={() => {
-                        setQuery(item);
-                        ask(item);
-                      }}
-                    >
-                      {item}
-                      <span aria-hidden="true">↗</span>
-                    </button>
-                  ))}
-                </>
-              )}
-            </section>
-          </>
+          </section>
         )}
+        {chat && !history.length && (
+          <section className="welcome">
+            <h1>Ask your guide</h1>
+            {(guide
+              ? rules.slice(0, 3).map((r) => r.id + " " + r.text.slice(0, 60))
+              : examples
+            ).map((item) => (
+              <button key={item} className="idea" onClick={() => ask(item)}>
+                <MessageCircle />
+                <span>{item}</span>
+                <ArrowUpRight />
+              </button>
+            ))}
+          </section>
+        )}
+        <div hidden={!chat} className="thread">
+          {history.map((q, i) => {
+            const result = results[i]!;
+            return (
+              <section className="turn" key={i}>
+                <p className="question">{q}</p>
+                {result.sources.length ? (
+                  <>
+                    <Answer question={q} sources={result.sources} />
+                    {result.sources.map((r) => (
+                      <article key={r.id}>
+                        <b>
+                          {r.id} / {r.title}
+                        </b>
+                        <p>{r.text}</p>
+                      </article>
+                    ))}
+                    <ProviderAnswer
+                      code={code}
+                      connect={() => open("API settings")}
+                      question={q}
+                      sources={result.sources}
+                    />
+                  </>
+                ) : (
+                  <p>{result.text}</p>
+                )}
+              </section>
+            );
+          })}
+        </div>
       </main>
+      {chat && (
+        <footer>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              ask(query);
+            }}
+          >
+            <textarea
+              ref={input}
+              aria-label="Question"
+              rows={2}
+              placeholder="Ask RuleLint…"
+              maxLength={500}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (
+                  e.key === "Enter" &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing
+                ) {
+                  e.preventDefault();
+                  ask(query);
+                }
+              }}
+            />
+            <div className="row">
+              <button
+                type="button"
+                title="Upload documents"
+                aria-label="Upload documents"
+                onClick={() => open("Upload documents")}
+              >
+                <Plus />
+              </button>
+              <button
+                type="button"
+                className="source"
+                onClick={() => open("View guides")}
+              >
+                <BookOpen />
+                <span>{name}</span>
+              </button>
+              <button
+                aria-label="Send question"
+                className="send"
+                disabled={!query.trim()}
+              >
+                <ArrowUp />
+              </button>
+            </div>
+          </form>
+        </footer>
+      )}
     </>
   );
 }

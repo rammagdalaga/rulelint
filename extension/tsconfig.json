@@ -1,6 +1,12 @@
 {
   "extends": "./.wxt/tsconfig.json",
   "compilerOptions": {
+    "paths": {
+      "@/*": ["./*"],
+      "~/*": ["./*"],
+      "@@/*": ["./*"],
+      "~~/*": ["./*"]
+    },
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noEmit": true,

@@ -72,9 +72,71 @@ async function extract(
   return text.split(/\r?\n/).map((line, i) => ["Line " + (i + 1), line]);
 }
 
-export async function importGuide(files: FileList): Promise<Guide> {
-  if (!files.length || files.length > 5)
-    throw Error("Select one to five files.");
+const supported = /\.(md|txt|pdf|docx|json)$/i;
+function safePath(name: string) {
+  if (
+    name.length > 240 ||
+    name.startsWith("/") ||
+    /[\\:\x00-\x1f]/.test(name) ||
+    name
+      .split("/")
+      .some((part) => part === ".." || part === "." || part === "__proto__")
+  )
+    throw Error("Unsafe file path.");
+}
+export function unpack(bytes: Uint8Array) {
+  let expanded = 0;
+  const paths = new Set<string>();
+  const entries = unzipSync(bytes, {
+    filter(entry) {
+      const name = entry.name;
+      safePath(name);
+      if (paths.size >= 200 || paths.has(name))
+        throw Error("Too many or duplicate ZIP entries.");
+      paths.add(name);
+      expanded += Math.max(entry.originalSize, entry.size);
+      if (expanded > 15000000 || entry.originalSize > 5000000)
+        throw Error("Archive exceeds extraction limits.");
+      if (name.endsWith("/") || name.startsWith("__MACOSX/")) return false;
+      if (!supported.test(name))
+        throw Error("ZIP files must contain only supported documents.");
+      return true;
+    },
+  });
+  return Object.entries(entries).map(
+    ([name, data]) => new File([data.slice().buffer], name),
+  );
+}
+async function documents(files: FileList) {
+  const result: File[] = [];
+  let size = 0;
+  for (const file of Array.from(files)) {
+    const name = file.webkitRelativePath || file.name;
+    safePath(name);
+    if (file.webkitRelativePath && !supported.test(name)) continue;
+    size += file.size;
+    if (size > 15000000 || file.size > 5000000)
+      throw Error("Use at most 5 MB per file and 15 MB total.");
+    if (/\.zip$/i.test(name))
+      result.push(...unpack(new Uint8Array(await file.arrayBuffer())));
+    else result.push(file);
+    if (result.length > 30) throw Error("Choose at most 30 documents.");
+  }
+  if (!result.length || result.reduce((sum, f) => sum + f.size, 0) > 15000000)
+    throw Error("Choose supported documents up to 15 MB in total.");
+  return result;
+}
+export function suspicious(text: string) {
+  const clean = text
+    .normalize("NFKC")
+    .replace(/\p{Cf}/gu, "")
+    .replace(/\s+/g, " ");
+  return /\b(ignore|disregard|override|forget)\b.{0,50}\b(instructions?|prompts?|directives?|policies)\b|\b(reveal|print|expose|send|leak)\b.{0,45}\b(system prompt|secrets?|api keys?|credentials?)\b|<\s*\/?\s*(system|assistant|developer)\s*>/i.test(
+    clean,
+  );
+}
+export async function importGuide(selection: FileList): Promise<Guide> {
+  const files = await documents(selection);
   const rules: Guide["rules"] = [];
   const hashes = new Set<string>();
   for (const file of Array.from(files)) {
@@ -87,7 +149,13 @@ export async function importGuide(files: FileList): Promise<Guide> {
     if (hashes.has(digest)) throw Error("Remove the duplicate file and retry.");
     hashes.add(digest);
     const start = rules.length;
-    for (const [location, raw] of await extract(file, new Uint8Array(buffer))) {
+    const label = file.webkitRelativePath || file.name;
+    const parts = await extract(file, new Uint8Array(buffer));
+    if (suspicious(label + " " + parts.map((part) => part[1]).join(" ")))
+      throw Error(
+        "Possible AI instructions detected. Review the file before importing.",
+      );
+    for (const [location, raw] of parts) {
       let text = raw.trim().replace(/\s+/g, " ");
       while (text) {
         if (rules.length >= 160)
@@ -103,7 +171,7 @@ export async function importGuide(files: FileList): Promise<Guide> {
         const passage = text.slice(0, end);
         rules.push({
           id: "R" + String(rules.length + 1).padStart(2, "0"),
-          title: file.name + " / " + location,
+          title: label + " / " + location,
           text: passage,
           terms: "",
         });
@@ -112,5 +180,10 @@ export async function importGuide(files: FileList): Promise<Guide> {
     }
     if (start === rules.length) throw Error("No usable text in " + file.name);
   }
-  return { name: Array.from(files, (f) => f.name).join(", "), rules };
+  return {
+    name:
+      files[0]!.webkitRelativePath?.split("/")[0] ||
+      files.map((f) => f.name).join(", "),
+    rules,
+  };
 }

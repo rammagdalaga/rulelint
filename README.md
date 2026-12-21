@@ -6,9 +6,13 @@ RuleLint is a Chrome extension for checking work against project guidelines. Upl
 
 1. Run `npm --prefix extension ci` and `npm --prefix extension run build` with Node 24.
 2. Open `chrome://extensions`, enable Developer mode and choose Load unpacked. Select `extension/.output/chrome-mv3`.
-3. Click RuleLint in the toolbar on an ordinary HTTP or HTTPS page. Select **Upload guide** and choose up to five TXT, Markdown, JSON, text PDF or DOCX files. Each file can be up to 5 MB. Use at most 80 pages per PDF and 160 passages across the batch. Scanned documents need OCR first.
-4. Ask a question with terms from your guide. Check the cited file and location against **View guide**. Each passage has a local ID such as R01. A new batch replaces the previous one. **Remove guide** restores the sample. Extracted passages stay in local Chrome extension storage until replaced or removed. Use a trusted profile.
+3. Click RuleLint in the toolbar. Open the arrow next to RuleLint and select **Upload documents**. Choose files, a ZIP of supported documents or a folder. Use TXT, Markdown, JSON, text PDF or DOCX. Folder import skips unsupported files. ZIP import rejects nested archives, unsupported formats and unsafe paths.
+4. Ask questions in **Questions**. Use **View guides** to search passages, switch the active guide or remove it. RuleLint remembers up to ten guides in local browser storage. Each import creates a separate guide. Only the active guide supplies evidence for answers. Switching guides clears the in-panel conversation. The session code stays in memory until cleared or the panel closes.
 5. Try a guideline line like `Do not use "TBD".` on a page containing TBD. Open RuleLint or click **Recheck**. The checker looks for quoted forbidden phrases in the first 40,000 characters of readable top-frame text. Review partial matches yourself. Form controls, editable regions and restricted Chrome pages are outside this check. RuleLint never edits the page or sends the snapshot to a provider.
+
+## Import limits and local memory
+
+Each guide can contain up to 30 documents, 5 MB per input, 15 MB total and 160 passages. PDFs require selectable text and at most 80 pages. The importer checks for common prompt injection phrases. These checks can miss disguised instructions or flag benign examples. Review source passages before sharing them. Imported text is stored in your local Chrome profile. Removing a guide clears its saved passages. Your provider controls any excerpts already sent.
 
 ## Connect your own AI
 
@@ -20,7 +24,7 @@ uv run --directory backend --locked python -m app.gateway
 
 Enter your provider's trusted HTTPS chat completions URL including the full path, model ID and API key. Use an OpenAI-compatible endpoint that accepts bearer authorization. The gateway holds the key in memory, binds to 127.0.0.1 and issues a random code for this run. Keep that code private. Press Ctrl+C to end access.
 
-After a local search, expand **Ask my AI**. Paste the session code and review the question and cited passages before clicking **Send to my provider**. The gateway forwards those excerpts and the question with instructions for returning exact quotes. Your provider's retention and billing policies apply. The extension checks returned quotes against the supplied sources.
+Open **API settings** from the RuleLint menu and paste the session code. Return to questions, search, expand **Ask my AI** and review the question and cited passages before clicking **Send to my provider**. The gateway forwards those excerpts and the question with instructions for returning exact quotes. Your provider's retention and billing policies apply. The extension checks returned quotes against the supplied sources.
 
 If Chrome's on-device language model is already available, RuleLint asks it to compose a short answer from exact source sentences. The panel checks every quote against its clause. It falls back to matching clauses when generation fails or the model is unavailable. A matching quote can still be irrelevant. Review the cited rule before acting.
 

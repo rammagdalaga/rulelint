@@ -104,11 +104,14 @@ export function PageCheck({ rules }: { rules: Guide["rules"] }) {
 export function ProviderAnswer({
   question,
   sources,
+  code,
+  connect,
 }: {
   question: string;
+  code: string;
+  connect: () => void;
   sources: Guide["rules"];
 }) {
-  const [code, setCode] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const controller = useRef<AbortController | null>(null);
@@ -153,20 +156,7 @@ export function ProviderAnswer({
   return (
     <details className="provider">
       <summary>Ask my AI</summary>
-      <p>Start the local gateway in the project folder.</p>
-      <code>uv run --directory backend python -m app.gateway</code>
-      <p>
-        Enter the temporary code from your terminal. Keep your provider key in
-        the terminal.
-      </p>
-      <input
-        type="password"
-        placeholder="Session code"
-        aria-label="Session code"
-        autoComplete="off"
-        value={code}
-        onChange={(e) => setCode(e.target.value)}
-      />
+      {!code && <button onClick={connect}>Connect API</button>}{" "}
       <p>
         Your provider will receive the question and the{" "}
         {sources.length === 1 ? "passage" : "passages"} shown above. Only send
