@@ -1,3 +1,3 @@
 # CURRENT PHASE
 
-Phase 2 and extension preview. Added synthetic data, document samples, labeled queries, retrieval tests, a React side panel and an on-device model adapter. The extension requests only sidePanel. See TEST_RESULTS.md and RAG_EXPERIMENTS.md.
+The extension builds a local index over one batch of up to five files. Page checks use temporary tab access. A loopback API handles explicitly requested external answers. See README.md for setup and limits.

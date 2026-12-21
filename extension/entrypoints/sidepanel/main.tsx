@@ -1,7 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Answer } from "./Answer";
 import { createRoot } from "react-dom/client";
-import { answer, rules } from "../../src/retrieve";
+import { PageCheck, ProviderAnswer } from "./Tools";
+import { importGuide, type Guide } from "../../src/import";
+import { indexGuide, rules as sample } from "../../src/retrieve";
 import "./style.css";
 
 const suggestions = [
@@ -10,6 +12,41 @@ const suggestions = [
   "When should I split subgoals?",
 ];
 function Panel() {
+  const [guide, setGuide] = useState<Guide | null>(null);
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const rules = guide?.rules ?? sample;
+  const { answer } = useMemo(() => indexGuide(rules), [rules]);
+  useEffect(() => {
+    chrome.storage.local
+      .get("guide")
+      .then((data) => setGuide((data.guide as Guide) ?? null))
+      .catch(() => setError("Could not read local storage."))
+      .finally(() => setReady(true));
+  }, []);
+  async function replace(files: FileList | null) {
+    setBusy(true);
+    setError("");
+    try {
+      const next = files ? await importGuide(files) : null;
+      if (next) await chrome.storage.local.set({ guide: next });
+      else await chrome.storage.local.remove("guide");
+      setGuide(next);
+      setQuery("");
+      ask("");
+      setBrowse(false);
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Import failed. Check your document.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const [query, setQuery] = useState("");
   const [question, ask] = useState("");
   const [browse, setBrowse] = useState(false);
@@ -17,6 +54,7 @@ function Panel() {
     () => (question ? answer(question) : null),
     [question],
   );
+  if (!ready) return <main>Loading guide…</main>;
   return (
     <>
       <header>
@@ -28,7 +66,36 @@ function Panel() {
         </button>
       </header>
       <main>
-        <p className="source">Robotics annotation · Synthetic guide</p>
+        <section className="guide">
+          <div className="row">
+            <b>{guide?.name ?? "Robotics sample"}</b>
+            <label className="upload">
+              {busy ? "Reading…" : "Upload guide"}
+              <input
+                aria-label="Upload guide"
+                type="file"
+                disabled={busy}
+                multiple
+                accept=".md,.txt,.pdf,.docx,.json"
+                onChange={async (e) => {
+                  const input = e.currentTarget;
+                  if (input.files?.length) await replace(input.files);
+                  input.value = "";
+                }}
+              />
+            </label>
+          </div>
+          <small>PDF, DOCX, TXT, MD or JSON · Up to five files</small>
+          {guide && (
+            <div>
+              <small>New uploads replace this local guide. </small>
+              <button disabled={busy} onClick={() => replace(null)}>
+                Remove guide
+              </button>
+            </div>
+          )}
+          {error && <p role="alert">{error}</p>}
+        </section>
         {browse ? (
           <>
             <h1>Guide clauses</h1>
@@ -53,7 +120,7 @@ function Panel() {
               <textarea
                 aria-label="Question"
                 rows={3}
-                placeholder="Ask about an action, object or frame…"
+                placeholder="What would you like to check?"
                 maxLength={500}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
@@ -73,6 +140,7 @@ function Panel() {
                 <button disabled={!query.trim()}>Ask ↵</button>
               </div>
             </form>
+            <PageCheck rules={rules} />
             <section aria-live="polite">
               {result ? (
                 <>
@@ -96,6 +164,13 @@ function Panel() {
                   ) : (
                     <p>{result.text}</p>
                   )}
+                  {!!result.sources.length && (
+                    <ProviderAnswer
+                      key={question}
+                      question={question}
+                      sources={result.sources}
+                    />
+                  )}
                   <button
                     onClick={() => {
                       ask("");
@@ -108,7 +183,12 @@ function Panel() {
               ) : (
                 <>
                   <h2>Try a question</h2>
-                  {suggestions.map((item) => (
+                  {(guide
+                    ? rules
+                        .slice(0, 3)
+                        .map((rule) => rule.id + " " + rule.text.slice(0, 60))
+                    : suggestions
+                  ).map((item) => (
                     <button
                       className="suggestion"
                       key={item}

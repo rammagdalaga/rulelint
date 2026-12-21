@@ -132,3 +132,59 @@ article b {
 article p {
   margin: 6px 0;
 }
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.guide,
+.check,
+.provider {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+}
+.guide {
+  padding-top: 0;
+}
+.upload,
+summary {
+  cursor: pointer;
+  color: var(--green);
+  font-weight: 600;
+}
+.upload {
+  position: relative;
+  flex-shrink: 0;
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: var(--mint);
+  overflow: hidden;
+}
+.upload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.upload:focus-within {
+  outline: 2px solid var(--green);
+}
+details {
+  font-size: 14px;
+  margin-top: 10px;
+}
+.provider input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.provider button:disabled {
+  color: var(--white);
+  padding: 8px;
+}

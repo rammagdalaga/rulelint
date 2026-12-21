@@ -30,24 +30,31 @@ export async function generate(
       ].join("\n"),
       { signal },
     );
-    const items: unknown = JSON.parse(output);
-    if (!Array.isArray(items) || !items.length || items.length > sources.length)
-      throw new Error("Unverified evidence");
-    const used = new Set<string>();
-    return items
-      .map((item) => {
-        const source = evidence.find((rule) => rule.id === item?.id);
-        if (
-          !source ||
-          used.has(source.id) ||
-          !source.text.split(/(?<=\.) /).includes(item.quote)
-        )
-          throw new Error("Invalid citation");
-        used.add(source.id);
-        return item.quote + " [" + source.id + "]";
-      })
-      .join(" ");
+    return verifyAnswer(output, evidence);
   } finally {
     session.destroy();
   }
+}
+
+export function verifyAnswer(
+  output: string,
+  evidence: { id: string; text: string }[],
+) {
+  const items: unknown = JSON.parse(output);
+  if (!Array.isArray(items) || !items.length || items.length > evidence.length)
+    throw new Error("Unverified evidence");
+  const used = new Set<string>();
+  return items
+    .map((item) => {
+      const source = evidence.find((rule) => rule.id === item?.id);
+      if (
+        !source ||
+        used.has(source.id) ||
+        !source.text.split(/(?<=\.) /).includes(item.quote)
+      )
+        throw new Error("Invalid citation");
+      used.add(source.id);
+      return item.quote + " [" + source.id + "]";
+    })
+    .join(" ");
 }

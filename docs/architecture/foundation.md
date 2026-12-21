@@ -1,8 +1,8 @@
 # RuleLint architecture and evaluation plan
 
-The Chrome extension is the product. The initial worker has no host permissions. Future work adds user-authorized adapters and a side panel. Validate sender, origin and message schema before accepting page data. Treat DOM text as untrusted and keep deterministic validation available offline.
+The Chrome extension is the product. The panel imports and indexes documents locally. It uses activeTab and scripting for a read-only snapshot of the selected page. Page data stays local. Treat DOM text and imported passages as untrusted data.
 
-The backend currently serves a loopback health check. Before accepting private documents, authenticate clients, isolate workspaces and limit upload size, parsing time and decompression. Never execute document instructions. Keep source versions and locations with chunks so users can verify each citation.
+The backend serves a health check and an optional authenticated provider gateway. The gateway receives a question and up to two passages after the user reviews them and requests external inference. The user configures the destination in the terminal. Each launch generates a fresh local session code. The provider key stays in the server process.
 
 Use SQLite locally. Compare BM25 and dense retrieval separately before combining ranks with reciprocal rank fusion. Abstain when evidence is insufficient. Keep rule candidates pending human approval. External inference requires explicit authorization and redaction. Keep provider keys on the backend and exclude sensitive content from logs. Defer multi-user storage and reranking until measurements justify them.
 
